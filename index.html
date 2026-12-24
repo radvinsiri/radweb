@@ -182,8 +182,8 @@ form.addEventListener("submit",async event=>{
   form.reset();
  }catch(error){
   message.className="form-message error";
-  message.textContent="ارسال پیام انجام نشد. لطفاً اتصال اینترنت را بررسی کن و دوباره تلاش کن.";
-  console.error(error);
+  message.textContent="جزئیات خطا: "+(error && error.message ? error.message : "خطای ناشناخته");
+  console.error("RADWEB form error:",error);
  }finally{
   submitBtn.disabled=false;
  }
