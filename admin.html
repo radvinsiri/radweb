@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RADWEB | پنل مدیریت</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b1220;color:#f8fafc;font-family:Tahoma,Arial;padding:25px}
+.container{max-width:850px;margin:50px auto}
+.card{background:#111c2e;border:1px solid #26364a;border-radius:18px;padding:25px;margin-bottom:20px}
+h1{color:#39a879}
+input,textarea,button{width:100%;padding:14px;margin-top:12px;border-radius:9px;border:1px solid #34465c;background:#17263a;color:white}
+button{background:#087c58;cursor:pointer;border:0;font-weight:bold}
+.message{border:1px solid #34465c;padding:18px;margin-top:15px;border-radius:12px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="container">
+
+<div class="card" id="login">
+<h1>RADWEB</h1>
+<h3>ورود مدیر</h3>
+<input id="token" type="password" placeholder="رمز مدیریت">
+<button onclick="login()">ورود به پنل</button>
+<p id="error"></p>
+</div>
+
+<div id="panel" class="hidden">
+<div class="card">
+<h1>پنل مدیریت RADWEB</h1>
+<p>پرسش‌های کاربران</p>
+<button onclick="loadMessages()">به‌روزرسانی پرسش‌ها</button>
+<button onclick="logout()" style="background:#9b3030">خروج</button>
+</div>
+<div id="messages"></div>
+</div>
+
+</div>
+
+<script>
+const API="https://radweb-api.siriradvin.workers.dev";
+let adminToken="";
+
+async function login(){
+adminToken=document.getElementById("token").value;
+try{
+const r=await fetch(API+"/api/admin/messages",{
+headers:{Authorization:"Bearer "+adminToken}
+});
+if(!r.ok) throw new Error();
+document.getElementById("login").classList.add("hidden");
+document.getElementById("panel").classList.remove("hidden");
+loadMessages();
+}catch(e){
+document.getElementById("error").innerText="رمز اشتباه است یا ارتباط برقرار نشد.";
+}
+}
+
+async function loadMessages(){
+const box=document.getElementById("messages");
+box.innerHTML="در حال دریافت...";
+try{
+const r=await fetch(API+"/api/admin/messages",{
+headers:{Authorization:"Bearer "+adminToken}
+});
+if(!r.ok) throw new Error();
+const data=await r.json();
+box.innerHTML="";
+if(!data.length) box.innerHTML="<div class='card'>هنوز پرسشی ثبت نشده است.</div>";
+data.forEach(m=>{
+const div=document.createElement("div");
+div.className="card";
+const title=document.createElement("h3");
+title.textContent=m.name;
+const question=document.createElement("p");
+question.textContent=m.question;
+const answer=document.createElement("textarea");
+answer.placeholder="پاسخ شما...";
+answer.value=m.answer||"";
+const btn=document.createElement("button");
+btn.textContent="ثبت پاسخ";
+btn.onclick=()=>sendAnswer(m.id,answer.value);
+div.append(title,question,answer,btn);
+box.appendChild(div);
+});
+}catch(e){
+box.textContent="خطا در دریافت پرسش‌ها.";
+}
+}
+
+async function sendAnswer(id,answer){
+const r=await fetch(API+"/api/admin/answer",{
+method:"POST",
+headers:{
+"Content-Type":"application/json",
+Authorization:"Bearer "+adminToken
+},
+body:JSON.stringify({id,answer})
+});
+if(r.ok) alert("پاسخ ثبت شد!");
+else alert("خطا در ثبت پاسخ");
+}
+
+function logout(){
+adminToken="";
+document.getElementById("panel").classList.add("hidden");
+document.getElementById("login").classList.remove("hidden");
+document.getElementById("token").value="";
+}
+</script>
+</body>
+</html>
