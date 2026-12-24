@@ -205,4 +205,85 @@ document.getElementById('demoBack').onclick=()=>{view.style.display='none';frame
 })();
 
 </script>
+ <script>
+(() => {
+  const api = "https://radweb-api.siriradvin.workers.dev";
+  const originalFetch = window.fetch.bind(window);
+
+  const faq = document.createElement("section");
+  faq.id = "faq";
+  faq.innerHTML = "<h2>پرسش‌های متداول</h2>";
+  document.querySelector("main").append(faq);
+
+  originalFetch(api + "/api/public/faq")
+    .then(r => r.json())
+    .then(items => {
+      for (const item of items) {
+        const box = document.createElement("details");
+        const title = document.createElement("summary");
+        const answer = document.createElement("p");
+        title.textContent = item.question;
+        answer.textContent = item.answer;
+        box.append(title, answer);
+        faq.append(box);
+      }
+    }).catch(() => {});
+
+  window.fetch = async (...args) => {
+    const res = await originalFetch(...args);
+    const input = args[0];
+    const url = new URL(
+      input instanceof Request ? input.url : String(input),
+      location.href
+    );
+    if (url.origin === api && url.pathname === "/api/questions" && res.ok) {
+      const data = await res.clone().json().catch(() => null);
+      if (data?.token) {
+        const link = new URL(location.href);
+        link.hash = "private=" + encodeURIComponent(data.token);
+        let box = document.getElementById("privateLinkBox");
+        if (!box) {
+          box = document.createElement("p");
+          box.id = "privateLinkBox";
+          const form = document.getElementById("questionSubmit")?.closest("form");
+          (form || faq).insertAdjacentElement("afterend", box);
+        }
+        const a = document.createElement("a");
+        a.href = link.href;
+        a.textContent = "پیوند خصوصی پاسخ شما";
+        box.replaceChildren("این پیوند را نگه دارید و با کسی به اشتراک نگذارید: ", a);
+      }
+    }
+    return res;
+  };
+
+  async function showPrivate() {
+    if (!location.hash.startsWith("#private=")) return;
+    const token = decodeURIComponent(location.hash.slice(9));
+    const box = document.createElement("section");
+    box.innerHTML = "<h2>پاسخ خصوصی شما</h2><p>در حال دریافت…</p>";
+    faq.before(box);
+    box.scrollIntoView();
+    try {
+      const res = await originalFetch(api + "/api/private/answer", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token })
+      });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      box.querySelector("p").textContent =
+        "پرسش: " + data.question;
+      const answer = document.createElement("p");
+      answer.textContent = data.answer
+        ? "پاسخ: " + data.answer
+        : "هنوز پاسخی ثبت نشده است.";
+      box.append(answer);
+    } catch {
+      box.querySelector("p").textContent = "پیوند پیدا نشد یا دریافت پاسخ انجام نشد.";
+    }
+  }
+  showPrivate();
+})();
+</script>
 </body></html>
